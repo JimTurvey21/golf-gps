@@ -3,86 +3,154 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="GPS Test">
-<title>Golf GPS test</title>
+<meta name="apple-mobile-web-app-title" content="Somers Golf">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<title>Somers Golf</title>
+<link rel="stylesheet" href="leaflet.css">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:#111;font:17px/1.45 -apple-system,system-ui,sans-serif;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-header{background:#14532d;color:#fff;padding:calc(18px + env(safe-area-inset-top)) 20px 22px}
-h1{font-size:18px;margin:0;font-weight:600}
-#yards{font-size:88px;line-height:1;font-weight:700;margin:16px 0 4px;font-variant-numeric:tabular-nums}
-main{padding:0 20px;max-width:600px;margin:auto}
-button{font:inherit;font-weight:600;min-height:48px;border-radius:12px;border:1px solid #777;background:#fff;color:#111;padding:8px 16px}
-#main{width:100%;min-height:84px;font-size:24px;background:#facc15;border:0;margin:20px 0 12px}
-#main:disabled{opacity:.6}
-#msg{min-height:1.5em;margin:0 0 12px}
-ol{list-style:none;padding:0;margin:0}
-li{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #ccc;padding:12px 0}
-li b{font-size:22px}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
-#info{color:#444;font-size:15px}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{height:100dvh;display:flex;flex-direction:column;background:#fff;color:#111;font:16px/1.35 -apple-system,system-ui,sans-serif}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:10px;border:1px solid #888;background:#fff;color:#111;padding:6px 12px;touch-action:manipulation}
+button:disabled{opacity:.45}
+header{background:#14532d;color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+header button{background:transparent;color:#fff;border-color:#ffffff88;min-width:48px;font-size:22px;line-height:1}
+#title{text-align:center;font-size:20px;font-weight:700}
+#yds{font-size:15px;text-align:center}
+#yds.off{color:#fde047}
+#map{flex:1;min-height:0;background:#333}
+#panel{padding:8px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px}
+.row{display:flex;gap:6px}#pts button{font-size:15px}.row>button{flex:1;padding:6px 4px}
+#pts button[aria-pressed=true]{background:#facc15;border-color:#facc15}
+#done{background:#14532d;color:#fff;border-color:#14532d;flex:2}
+#msg{min-height:2.7em;margin:0;font-size:15px}
+.pin{border-radius:50%;border:2px solid #fff;color:#fff;font:700 13px/22px -apple-system,system-ui,sans-serif;text-align:center;box-shadow:0 0 3px #000}
+.pin.sel{outline:3px solid #facc15}
+dialog{border:0;border-radius:14px;padding:18px;width:min(92vw,420px);max-height:86dvh;overflow:auto}
+dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 8px;font-size:20px}dialog p{margin:0 0 12px}
+dialog .stack{display:grid;gap:8px}
+#jump{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px}
+#jump button{padding:0}#jump .ok{background:#14532d;color:#fff}
+small{color:#555}
 </style></head><body>
-<header><h1>Golf GPS test</h1>
-<div id="yards">--</div><div id="sub">yards from your last mark</div>
-<div id="acc" style="margin-top:10px">GPS is off</div></header>
-<main>
-<button id="main">Turn on GPS</button>
+<header><button id="prev" aria-label="Previous hole">‹</button>
+<div><div id="title"></div><div id="yds"></div></div>
+<button id="next" aria-label="Next hole">›</button></header>
+<div id="map"></div>
+<section id="panel">
+<div class="row" id="pts"><button data-p="tee">Tee</button><button data-p="front">Front</button><button data-p="center">Center</button><button data-p="back">Back</button><button data-p="trouble">Trouble</button></div>
 <p id="msg" role="status"></p>
-<ol id="list"></ol>
-<div class="row"><button id="undo">Undo last</button><button id="clear">Clear all</button><button id="copy">Copy results</button></div>
-<p id="info"></p>
-</main>
+<div class="row"><button id="gps">GPS</button><button id="undo">Undo</button><button id="menu">Menu</button><button id="done"></button></div>
+<button id="here" hidden>Put it where I'm standing</button>
+</section>
+<dialog id="dMenu"><h2 id="prog"></h2><div id="jump"></div>
+<div class="stack"><button id="save">Save backup file</button><button id="load">Load backup file</button><button id="reset">Reset this hole</button><button data-close>Close</button></div>
+<p style="margin-top:12px"><small id="info"></small></p><input type="file" id="file" accept=".json,application/json" hidden></dialog>
+<dialog id="dTrouble"><h2>What's here?</h2><div class="stack" id="types"></div></dialog>
+<dialog id="dAsk"><h2 id="askT"></h2><p id="askP"></p><div class="stack"><button id="askY"></button><button data-close>Cancel</button></div></dialog>
+<script src="leaflet.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i),KEY='golf-gps-test-v1';
-let marks=[],last=null,watch=null,busy=null,clearing=null;
-try{marks=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(marks))}catch{$('msg').textContent='Could not save on this phone.'}};
-const yds=(a,b)=>{const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2;return 2*6371008.8*Math.asin(Math.sqrt(x))*1.0936133};
-const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-const mode=standalone?'Home screen app':'Browser tab';
-let offline='not ready';
-function info(){$('info').textContent=`Opened as: ${mode}. Works without signal: ${offline}. Marks stay on this phone only.`}
+// Hole lines from OpenStreetMap (ODbL) with the nines swapped to match the current card.
+const START=[{"tee":[41.3397019,-73.7018736],"aim":[[41.3400907,-73.7011669],[41.3405787,-73.7006113]],"front":[41.3415766,-73.7002929],"center":[41.3416806,-73.7002597],"back":[41.3417846,-73.7002265]},{"tee":[41.34238,-73.7003191],"aim":[[41.344317,-73.7007094],[41.3457897,-73.7026484]],"front":[41.3459705,-73.70273],"center":[41.3460718,-73.7027757],"back":[41.3461731,-73.7028214]},{"tee":[41.3461294,-73.7034],"aim":[],"front":[41.3450983,-73.704775],"center":[41.3450227,-73.7048757],"back":[41.3449471,-73.7049764]},{"tee":[41.3447538,-73.7050574],"aim":[[41.3448418,-73.7059908],[41.3452963,-73.7072984]],"front":[41.3452592,-73.7085261],"center":[41.3452549,-73.7086684],"back":[41.3452506,-73.7088107]},{"tee":[41.3459008,-73.7080572],"aim":[[41.3459239,-73.7069164],[41.3457662,-73.7059479],[41.3460331,-73.7055276],[41.3473017,-73.7043992]],"front":[41.3474947,-73.7033351],"center":[41.3475198,-73.7031967],"back":[41.3475449,-73.7030583]},{"tee":[41.3472552,-73.7027029],"aim":[[41.3467327,-73.7023726]],"front":[41.3452862,-73.7008539],"center":[41.3452022,-73.7007658],"back":[41.3451182,-73.7006777]},{"tee":[41.3448588,-73.7002616],"aim":[[41.3439164,-73.6998575],[41.3426961,-73.6997654]],"front":[41.342557,-73.6996874],"center":[41.3424585,-73.6996321],"back":[41.34236,-73.6995768]},{"tee":[41.3414372,-73.6995681],"aim":[],"front":[41.3401775,-73.6996705],"center":[41.3400708,-73.6996792],"back":[41.3399641,-73.6996879]},{"tee":[41.3399324,-73.6988644],"aim":[[41.338857,-73.6999999],[41.3384287,-73.700835]],"front":[41.3385116,-73.701895],"center":[41.3385227,-73.7020366],"back":[41.3385338,-73.7021782]},{"tee":[41.3393358,-73.704403],"aim":[],"front":[41.3415582,-73.7047276],"center":[41.3416645,-73.7047431],"back":[41.3417708,-73.7047586]},{"tee":[41.3422705,-73.7053668],"aim":[[41.3425959,-73.7078994]],"front":[41.3425277,-73.7095751],"center":[41.3425219,-73.7097173],"back":[41.3425161,-73.7098595]},{"tee":[41.342538,-73.710573],"aim":[[41.3435578,-73.7118897],[41.3447286,-73.7123026]],"front":[41.3449762,-73.7124786],"center":[41.3450705,-73.7125456],"back":[41.3451648,-73.7126126]},{"tee":[41.3453608,-73.7130953],"aim":[],"front":[41.3445229,-73.7137371],"center":[41.3444302,-73.7138081],"back":[41.3443375,-73.7138791]},{"tee":[41.3436446,-73.7139258],"aim":[[41.3429723,-73.712707]],"front":[41.3422821,-73.7110007],"center":[41.3422314,-73.7108753],"back":[41.3421807,-73.7107499]},{"tee":[41.3417773,-73.7109685],"aim":[[41.340555,-73.7117188],[41.339531,-73.7110204]],"front":[41.339177,-73.7099427],"center":[41.3391342,-73.7098123],"back":[41.3390914,-73.7096819]},{"tee":[41.3388646,-73.708686],"aim":[[41.3403267,-73.7078367]],"front":[41.3418631,-73.7083123],"center":[41.3419672,-73.7083445],"back":[41.3420713,-73.7083767]},{"tee":[41.3421174,-73.7076978],"aim":[],"front":[41.3418607,-73.7059276],"center":[41.3418404,-73.7057878],"back":[41.3418201,-73.705648]},{"tee":[41.3415804,-73.7042362],"aim":[[41.3397548,-73.7037894]],"front":[41.3394965,-73.7036299],"center":[41.3393995,-73.70357],"back":[41.3393025,-73.7035101]}];
+const PAR=[4, 5, 3, 4, 5, 4, 4, 3, 4, 4, 5, 4, 3, 4, 5, 4, 3, 4],WHITE=[349, 514, 172, 345, 541, 274, 279, 156, 361, 275, 447, 372, 134, 325, 484, 401, 159, 306];
+const KEY='somers-golf-v1',$=i=>document.getElementById(i),R=Math.PI/180;
+const yds=(a,b)=>{const x=Math.sin((b[0]-a[0])*R/2)**2+Math.cos(a[0]*R)*Math.cos(b[0]*R)*Math.sin((b[1]-a[1])*R/2)**2;return 2*6371008.8*Math.asin(Math.sqrt(x))*1.0936133};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const fresh=()=>({app:'somers-golf',v:1,holes:START.map(h=>({...clone(h),trouble:[],done:false}))});
+const isPt=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180;
+const valid=d=>d&&d.app==='somers-golf'&&Array.isArray(d.holes)&&d.holes.length===18&&d.holes.every(h=>h&&['tee','front','center','back'].every(k=>isPt(h[k]))&&Array.isArray(h.aim)&&h.aim.every(isPt)&&Array.isArray(h.trouble)&&h.trouble.every(t=>t&&isPt(t.p)&&TYPES[t.type]));
+const TYPES={ob:['OB','#dc2626'],water:['Water','#2563eb'],bunker:['Bunker','#a16207'],other:['Other trouble','#7c3aed']};
+const PTS={tee:['T','#111'],front:['F','#ea580c'],center:['C','#15803d'],back:['B','#9333ea']};
+const NAMES={tee:'your usual tee',front:'the front edge of the green',center:'the center of the green',back:'the back edge of the green'};
+let state=fresh(),n=0,sel=null,undo=[],me=null,watch=null,meMark=null,samples=null,saveOk=true;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(valid(s))state=s}catch{}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));saveOk=true}catch{saveOk=false}}
+const say=t=>{$('msg').textContent=saveOk?t:'This phone would not save that change. Save a backup file from the Menu.'};
+const H=()=>state.holes[n];
+const len=h=>[h.tee,...h.aim,h.center].reduce((s,p,i,a)=>i?s+yds(a[i-1],p):0,0);
+function change(fn,t){undo.push([n,JSON.stringify(H())]);if(undo.length>40)undo.shift();fn(H());persist();draw();say(typeof t==='function'?t():t)}
+
+const map=L.map('map',{zoomControl:false,maxZoom:21,minZoom:14,zoomSnap:.25,tapHold:false});
+L.tileLayer('https://orthos.its.ny.gov/arcgis/rest/services/wms/2025/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,attribution:'Photo: NYS ITS Geospatial Services. Course data © OpenStreetMap contributors'}).addTo(map);
+map.attributionControl.setPrefix(false);
+const layer=L.layerGroup().addTo(map);
+const icon=(txt,color,on,size=26)=>L.divIcon({className:'',iconSize:[size,size],html:`<div class="pin${on?' sel':''}" style="background:${color};width:${size}px;height:${size}px">${txt}</div>`});
 function draw(){
-  const m=marks.at(-1);
-  $('yards').textContent=m&&last?Math.round(yds(m,last)):'--';
-  if(last){const a=last.acc*1.0936133;$('acc').textContent=a>100?`Accuracy: within ${Math.round(a)} yards. Too rough to use yet`:`Accuracy: within about ${a.toFixed(0)} yards`}
-  $('list').replaceChildren(...marks.map((k,i)=>{const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('b');
-    s.textContent=`Mark ${i+1} (accuracy ${(k.acc*1.0936133).toFixed(0)} yd)`;b.textContent=i?yds(marks[i-1],k).toFixed(1)+' yd':'Start';li.append(s,b);return li}).reverse());
-  $('undo').disabled=$('clear').disabled=$('copy').disabled=!marks.length;
+  const h=H();layer.clearLayers();
+  $('title').textContent=`Hole ${n+1}  ·  Par ${PAR[n]}`;
+  const m=Math.round(len(h)),off=m-WHITE[n];
+  $('yds').textContent=`Map ${m} yd  ·  White tee card ${WHITE[n]}`;$('yds').className=Math.abs(off)>15?'off':'';
+  L.polyline([h.tee,...h.aim,h.center],{color:'#fff',weight:2,dashArray:'6 6',interactive:false}).addTo(layer);
+  h.aim.forEach((p,i)=>L.marker(p,{icon:icon('','#64748b',false,18),draggable:true}).addTo(layer).on('dragend',e=>{const q=e.target.getLatLng();change(x=>x.aim[i]=[q.lat,q.lng],'Bend moved.')}));
+  for(const k in PTS)L.marker(h[k],{icon:icon(PTS[k][0],PTS[k][1],sel===k),draggable:true,zIndexOffset:sel===k?1000:500}).addTo(layer)
+    .on('click',()=>pick(k)).on('dragend',e=>{const q=e.target.getLatLng();change(x=>x[k]=[q.lat,q.lng],()=>`Moved. ${tip()}`)});
+  h.trouble.forEach((t,i)=>L.marker(t.p,{icon:icon('!',TYPES[t.type][1]),draggable:true}).addTo(layer)
+    .on('click',()=>ask(TYPES[t.type][0],'Remove this trouble spot?','Remove',()=>change(x=>x.trouble.splice(i,1),'Removed.')))
+    .on('dragend',e=>{const q=e.target.getLatLng();change(x=>x.trouble[i].p=[q.lat,q.lng],'Moved.')}));
+  document.querySelectorAll('#pts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===sel));
+  $('undo').disabled=!undo.length;$('done').textContent=h.done?'Checked ✓':'Looks right ✓';
+  $('here').hidden=!(me&&sel);
+  if(me){if(meMark)meMark.setLatLng([me.lat,me.lon]);else meMark=L.circleMarker([me.lat,me.lon],{radius:8,color:'#fff',weight:3,fillColor:'#0ea5e9',fillOpacity:1,interactive:false}).addTo(map)}
 }
-function got(p){last={lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.max(p.coords.accuracy,.5),t:Date.now()};
-  if(busy)busy.push(last);
-  else{$('main').textContent='Mark this spot';$('main').disabled=false;if(/^(Waiting|GPS)/.test($('msg').textContent))$('msg').textContent=''}
-  draw()}
-function bad(e){
-  if(e.code===1){stop();$('acc').textContent='Location was denied';$('main').textContent='Try GPS again';$('main').disabled=false;
-    $('msg').textContent=`GPS denied (${mode}). Check iPhone Settings > Privacy & Security > Location Services, then try again. If it still fails, screenshot this.`}
-  else if(!busy)$('msg').textContent='GPS has no fix yet. Go outside with open sky. ('+e.message+')'}
-function stop(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null}
-function start(){stop();if(!navigator.geolocation){$('msg').textContent='This browser has no GPS access.';return}
-  if(!last){$('main').disabled=true;$('main').textContent='Finding you...';$('msg').textContent='Waiting for GPS. Tap Allow if asked.'}
-  watch=navigator.geolocation.watchPosition(got,bad,{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
-function mark(){
-  busy=[];$('main').disabled=true;$('msg').textContent='';const t0=Date.now();
-  navigator.geolocation.getCurrentPosition(got,()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:14000});
-  const iv=setInterval(()=>{const s=(Date.now()-t0)/1000;
-    $('main').textContent=s<5?`Hold still... ${Math.ceil(5-s)}`:'Still reading...';
-    if(s<5||(!busy.length&&s<15))return;
-    clearInterval(iv);const f=busy;busy=null;$('main').disabled=false;$('main').textContent='Mark this spot';
-    if(!f.length){$('msg').textContent='No GPS reading came in. Try that mark again.';return}
-    // Average the readings, trusting the sharper ones more
-    let w=0,la=0,lo=0;for(const p of f){const k=1/p.acc**2;w+=k;la+=p.lat*k;lo+=p.lon*k}
-    marks.push({lat:la/w,lon:lo/w,acc:Math.min(...f.map(p=>p.acc)),n:f.length,t:Date.now()});save();draw();
-    $('msg').textContent=marks.length>1?`Marked: ${yds(marks.at(-2),marks.at(-1)).toFixed(1)} yards from the last one.`:'Marked. Now walk to your next spot.'},200)}
-$('main').onclick=()=>watch===null?start():mark();
-$('undo').onclick=()=>{marks.pop();save();draw();$('msg').textContent='Removed the last mark.'};
-$('clear').onclick=()=>{const b=$('clear');if(!clearing){b.textContent='Tap again to clear';clearing=setTimeout(()=>{clearing=null;b.textContent='Clear all'},3000);return}
-  clearTimeout(clearing);clearing=null;b.textContent='Clear all';marks=[];save();draw();$('msg').textContent='Cleared.'};
-$('copy').onclick=async()=>{const t=`Golf GPS test, ${mode}, offline ${offline}\n`+marks.map((k,i)=>`Mark ${i+1}: ${i?yds(marks[i-1],k).toFixed(1)+' yd':'start'}, accuracy ${(k.acc*1.0936133).toFixed(1)} yd, ${k.n} readings`).join('\n');
-  try{await navigator.clipboard.writeText(t);$('msg').textContent='Copied. Paste it into the chat.'}catch{$('msg').textContent='Copy failed. Take a screenshot instead.'}};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watch!==null&&!busy)start()});
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline='ready';info()}).catch(()=>{offline='failed';info()});
-info();draw();
+const fit=()=>{const h=H();map.fitBounds(L.latLngBounds([h.tee,...h.aim,h.front,h.center,h.back]),{padding:[30,30],animate:false})};
+const tip=()=>{const d=Math.round(len(H()))-WHITE[n];return Math.abs(d)>15?`The map is ${Math.abs(d)} yards ${d>0?'longer':'shorter'} than the card. The tee is the likeliest culprit.`:'The yardage is close to the card.'};
+function go(i){n=(i+18)%18;sel=null;draw();fit();say(`${H().done?'Checked already. ':''}${tip()}`)}
+function pick(k){sel=sel===k?null:k;draw();
+  if(!sel)return say(tip());
+  if(k==='trouble')return say('Tap the photo where the trouble is.');
+  map.setView(H()[k],Math.max(map.getZoom(),19));say(`Tap the photo at ${NAMES[k]}.`)}
+function put(p){
+  if(sel==='trouble'){$('types').replaceChildren(...Object.entries(TYPES).map(([k,[t]])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('dTrouble').close();sel=null;change(h=>h.trouble.push({p,type:k}),`${t} added. Tap its marker to remove it.`)};return b}),closer());$('dTrouble').showModal();return}
+  const k=sel;sel=null;change(h=>h[k]=p,()=>`Moved ${NAMES[k]}. ${k==='tee'||k==='center'?tip():''}`);if(k==='tee')fit()}
+function closer(){const b=document.createElement('button');b.textContent='Cancel';b.onclick=()=>$('dTrouble').close();return b}
+map.on('click',e=>{if(sel)put([e.latlng.lat,e.latlng.lng])});
+document.querySelectorAll('#pts button').forEach(b=>b.onclick=()=>pick(b.dataset.p));
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('prev').onclick=()=>go(n-1);$('next').onclick=()=>go(n+1);
+$('undo').onclick=()=>{const u=undo.pop();if(!u)return;state.holes[u[0]]=JSON.parse(u[1]);persist();if(u[0]!==n)go(u[0]);else draw();say('Undone.')};
+$('done').onclick=()=>{const was=H().done;change(h=>h.done=!was,'');if(was)return say('Marked as not checked.');
+  const left=state.holes.findIndex((h,i)=>!h.done&&i>n),any=state.holes.findIndex(h=>!h.done);
+  if(any<0)return say('All 18 holes checked. Open the Menu and save a backup file.');go(left<0?any:left)};
+function ask(t,p,y,fn){$('askT').textContent=t;$('askP').textContent=p;$('askY').textContent=y;$('askY').onclick=()=>{$('dAsk').close();fn()};$('dAsk').showModal()}
+$('menu').onclick=()=>{$('prog').textContent=`${state.holes.filter(h=>h.done).length} of 18 holes checked`;
+  $('jump').replaceChildren(...state.holes.map((h,i)=>{const b=document.createElement('button');b.textContent=i+1;b.className=h.done?'ok':'';b.onclick=()=>{$('dMenu').close();go(i)};return b}));$('dMenu').showModal()};
+$('reset').onclick=()=>{$('dMenu').close();ask(`Reset hole ${n+1}?`,'This puts its points back where they started and removes its trouble spots.','Reset',()=>{change(h=>Object.assign(h,clone(START[n]),{trouble:[],done:false}),'Hole reset.');fit()})};
+
+// GPS
+function gpsOff(t){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;me=null;samples=null;if(meMark){meMark.remove();meMark=null}$('gps').textContent='GPS';$('here').disabled=false;$('here').textContent="Put it where I'm standing";draw();say(t)}
+let first=true;
+function gpsStart(){watch=navigator.geolocation.watchPosition(p=>{me={lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.max(p.coords.accuracy,.5)};if(samples)samples.push(me);$('gps').textContent='GPS on';
+    const a=[me.lat,me.lon],h=H(),far=yds(a,h.center)>1500;draw();
+    if(first){first=false;if(!far)map.panTo(a)}
+    if(!sel)say(far?"GPS works, but you're not on this hole right now.":`From you: front ${Math.round(yds(a,h.front))}, center ${Math.round(yds(a,h.center))}, back ${Math.round(yds(a,h.back))}. GPS is within about ${Math.round(me.acc*1.0936)} yards.`)},
+  e=>{if(e.code===1)gpsOff('GPS was denied. Check Location for this app in iPhone Settings.');else if(!me)say('Still looking for GPS. Open sky helps.')},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
+$('gps').onclick=()=>{if(watch!==null)return gpsOff('GPS is off.');if(!navigator.geolocation)return say('This browser has no GPS access.');first=true;$('gps').textContent='Finding';say('Looking for you. Tap Allow if asked.');gpsStart()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watch!==null){navigator.geolocation.clearWatch(watch);gpsStart()}});
+$('here').onclick=()=>{
+  if(yds([me.lat,me.lon],H().center)>1500)return say("You're not on this hole, so I left that point alone.");
+  const k=sel,hole=n;samples=[];$('here').disabled=true;$('here').textContent='Hold still for 5 seconds...';
+  navigator.geolocation.getCurrentPosition(p=>samples&&samples.push({lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.max(p.coords.accuracy,.5)}),()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:5000});
+  setTimeout(()=>{const s=samples;samples=null;$('here').disabled=false;$('here').textContent="Put it where I'm standing";
+    if(!s||sel!==k||n!==hole)return;if(!s.length)return say('No GPS reading came in. Try again.');
+    let w=0,a=0,o=0;for(const p of s){const q=1/p.acc**2;w+=q;a+=p.lat*q;o+=p.lon*q}put([a/w,o/w])},5000)};
+
+// Backup
+$('save').onclick=async()=>{const d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-'),name=`somers-golf-backup-${day}.json`;
+  const f=new File([JSON.stringify({...state,saved:d.toISOString()})],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});$('dMenu').close();return say('Backup handed over.')}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);$('dMenu').close();say('Backup file downloaded.')};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d=null;try{d=JSON.parse(await f.text())}catch{}
+  $('dMenu').close();if(!valid(d))return say("That file isn't a backup from this app. Nothing changed.");
+  ask('Load this backup?',`It has ${d.holes.filter(h=>h.done).length} holes checked and replaces the map on this device.`,'Replace',()=>{state=d;undo=[];persist();go(n);say('Backup loaded.')})};
+
+const home=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+$('info').textContent=`Opened as: ${home?'home screen app':'browser tab'}. The home screen app and Safari keep separate copies, so stick to one.`;
+if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
+map.setView(H().center,17);const f0=state.holes.findIndex(h=>!h.done);go(f0<0?0:f0);
 }
 </script></body></html>
