@@ -8,149 +8,284 @@
 <title>Somers Golf</title>
 <link rel="stylesheet" href="leaflet.css">
 <style>
-*{box-sizing:border-box}
+*{box-sizing:border-box}[hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{height:100dvh;display:flex;flex-direction:column;background:#fff;color:#111;font:16px/1.35 -apple-system,system-ui,sans-serif}
-button{font:inherit;font-weight:600;min-height:44px;border-radius:10px;border:1px solid #888;background:#fff;color:#111;padding:6px 12px;touch-action:manipulation}
-button:disabled{opacity:.45}
-header{background:#14532d;color:#fff;padding:calc(8px + env(safe-area-inset-top)) 12px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+button,input,select{font:inherit;min-height:44px;border-radius:10px;border:1px solid #888;background:#fff;color:#111;padding:6px 10px}
+button{font-weight:600;touch-action:manipulation}button:disabled{opacity:.45}
+input,select{width:100%;font-size:18px}
+.go{background:#14532d;color:#fff;border-color:#14532d}
+header{background:#14532d;color:#fff;padding:calc(6px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:60px}
 header button{background:transparent;color:#fff;border-color:#ffffff88;min-width:48px;font-size:22px;line-height:1}
-#title{text-align:center;font-size:20px;font-weight:700}
-#yds{font-size:15px;text-align:center}
-#yds.off{color:#fde047}
-#map{flex:1;min-height:0;background:#333}
-#panel{padding:8px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px}
-.row{display:flex;gap:6px}#pts button{font-size:15px}.row>button{flex:1;padding:6px 4px}
-#pts button[aria-pressed=true]{background:#facc15;border-color:#facc15}
-#done{background:#14532d;color:#fff;border-color:#14532d;flex:2}
-#msg{min-height:2.7em;margin:0;font-size:15px}
-.pin{border-radius:50%;border:2px solid #fff;color:#fff;font:700 13px/22px -apple-system,system-ui,sans-serif;text-align:center;box-shadow:0 0 3px #000}
-.pin.sel{outline:3px solid #facc15}
-dialog{border:0;border-radius:14px;padding:18px;width:min(92vw,420px);max-height:86dvh;overflow:auto}
-dialog::backdrop{background:#0009}
-dialog h2{margin:0 0 8px;font-size:20px}dialog p{margin:0 0 12px}
-dialog .stack{display:grid;gap:8px}
-#jump{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px}
-#jump button{padding:0}#jump .ok{background:#14532d;color:#fff}
-small{color:#555}
+#title{text-align:center;font-size:20px;font-weight:700}#yds{font-size:15px;text-align:center}#yds.off{color:#fde047}
+#wrap{flex:1;min-height:0;position:relative}#map{position:absolute;inset:0;background:#333}
+#flash{position:absolute;z-index:1000;left:12px;right:12px;top:12px;background:#111;color:#fff;border-radius:14px;padding:12px 16px;text-align:center;pointer-events:none}
+#flash b{display:block;font-size:40px;line-height:1.1}.up{color:#4ade80}.down{color:#fca5a5}
+.panel{padding:8px 12px;display:grid;gap:8px}
+.row{display:flex;gap:6px}.row>*{flex:1;padding:6px 4px;min-width:0}
+.row.sm>button,#pts button{font-size:15px}
+#pts button[aria-pressed=true],.chip[aria-pressed=true]{background:#facc15;border-color:#facc15}
+#clubs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#clubs button{font-size:17px;background:#f0fdf4;border-color:#14532d}
+.msg{min-height:1.4em;margin:0;font-size:15px}#mapPanel .msg{min-height:2.7em}
+#far{display:flex;justify-content:space-around;text-align:center;font-variant-numeric:tabular-nums}#far b{display:block;font-size:26px;line-height:1.1}#far .c b{font-size:34px}
+#rounds{flex:1;overflow:auto;padding:14px 16px}
+#rounds h2{font-size:20px;margin:20px 0 8px}#rounds h2:first-child{margin-top:0}
+#rounds .card{display:flex;justify-content:space-between;width:100%;text-align:left;margin-bottom:8px;padding:10px 12px;font-weight:400}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}th{font-weight:600;text-align:right;border-bottom:1px solid #888}td{text-align:right;border-bottom:1px solid #ddd}th,td{padding:6px 4px}th:first-child,td:first-child{text-align:left}
+nav{display:flex;border-top:1px solid #bbb;padding-bottom:env(safe-area-inset-bottom)}nav button{flex:1;border:0;border-radius:0;min-height:48px;color:#444}nav button[aria-current=true]{color:#14532d;box-shadow:inset 0 3px #14532d}
+.pin{border-radius:50%;border:2px solid #fff;color:#fff;font:700 13px/22px -apple-system,system-ui,sans-serif;text-align:center;box-shadow:0 0 3px #000}.pin.sel{outline:3px solid #facc15}
+dialog{border:0;border-radius:14px;padding:18px;width:min(92vw,420px);max-height:86dvh;overflow:auto}dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 10px;font-size:20px}dialog p{margin:0 0 12px}.stack{display:grid;gap:8px}label{font-size:15px}
+#jump{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:14px}#jump button{padding:0}#jump .ok{background:#14532d;color:#fff}small{color:#555}#map .leaflet-control-attribution{font-size:9px;line-height:1.2}
 </style></head><body>
-<header><button id="prev" aria-label="Previous hole">‹</button>
-<div><div id="title"></div><div id="yds"></div></div>
-<button id="next" aria-label="Next hole">›</button></header>
-<div id="map"></div>
-<section id="panel">
-<div class="row" id="pts"><button data-p="tee">Tee</button><button data-p="front">Front</button><button data-p="center">Center</button><button data-p="back">Back</button><button data-p="trouble">Trouble</button></div>
-<p id="msg" role="status"></p>
-<div class="row"><button id="gps">GPS</button><button id="undo">Undo</button><button id="menu">Menu</button><button id="done"></button></div>
-<button id="here" hidden>Put it where I'm standing</button>
+<header><button id="prev" aria-label="Previous hole">‹</button><div><div id="title"></div><div id="yds"></div></div><button id="next" aria-label="Next hole">›</button></header>
+<div id="wrap"><div id="map"></div><div id="flash" role="status" hidden></div></div>
+<section id="play" class="panel">
+ <div id="pStart" class="stack"><p class="msg">No round going. Where are you starting?</p><div class="row"><button class="go" data-start="0">Hole 1</button><button class="go" data-start="9">Hole 10</button></div></div>
+ <div id="far"><div>Front<b id="yF"></b></div><div class="c">Center<b id="yC"></b></div><div>Back<b id="yB"></b></div></div>
+ <div id="clubs"></div>
+ <div id="putt" class="stack"><div class="row" style="align-items:center"><label for="ft" id="ftL"></label><input id="ft" type="number" inputmode="numeric" min="1" max="200" placeholder="feet"></div>
+  <div class="row sm" id="miss"></div><div class="row"><button id="missed">Missed</button><button id="made" class="go">Made it</button></div></div>
+ <div id="fin" class="stack"><p class="msg" id="finT" style="font-size:18px;font-weight:600"></p><div class="row"><button id="finish">Finish round</button><button id="nextHole" class="go">Next hole</button></div></div>
+ <p id="pMsg" class="msg" role="status"></p>
+ <div class="row sm" id="acts"><button id="shots"></button><button id="pen">Penalty</button><button id="holed">Holed it</button><button id="pinHere">At pin</button><button id="pUndo">Undo</button></div>
 </section>
-<dialog id="dMenu"><h2 id="prog"></h2><div id="jump"></div>
-<div class="stack"><button id="save">Save backup file</button><button id="load">Load backup file</button><button id="reset">Reset this hole</button><button data-close>Close</button></div>
-<p style="margin-top:12px"><small id="info"></small></p><input type="file" id="file" accept=".json,application/json" hidden></dialog>
-<dialog id="dTrouble"><h2>What's here?</h2><div class="stack" id="types"></div></dialog>
-<dialog id="dAsk"><h2 id="askT"></h2><p id="askP"></p><div class="stack"><button id="askY"></button><button data-close>Cancel</button></div></dialog>
+<section id="mapPanel" class="panel">
+ <div class="row" id="pts"><button data-p="tee">Tee</button><button data-p="front">Front</button><button data-p="center">Center</button><button data-p="back">Back</button><button data-p="trouble">Trouble</button></div>
+ <p id="msg" class="msg" role="status"></p>
+ <div class="row"><button id="gps">GPS</button><button id="undo">Undo</button><button id="menu">Holes</button><button id="done" class="go" style="flex:2"></button></div>
+ <button id="here">Put it where I'm standing</button>
+</section>
+<main id="rounds"></main>
+<nav><button data-tab="play">Play</button><button data-tab="rounds">Rounds</button><button data-tab="map">Course</button></nav>
+<dialog id="dMenu"><h2 id="prog"></h2><div id="jump"></div><div class="stack"><button id="reset">Reset this hole's map</button><button data-close>Close</button></div></dialog>
+<dialog id="dPick"><h2 id="pickT"></h2><div class="stack" id="pickB"></div></dialog>
+<dialog id="dAsk"><h2 id="askT"></h2><p id="askP"></p><div class="stack"><button id="askY" class="go"></button><button data-close>Cancel</button></div></dialog>
+<dialog id="dNum"><h2 id="numT"></h2><p id="numP"></p><div class="stack"><input id="num" type="number" inputmode="numeric" min="1" max="700"><button id="numY" class="go">Log it</button><button data-close>Cancel</button></div></dialog>
+<dialog id="dEdit"><h2 id="edT"></h2><div class="stack"><label>Club<select id="edC"></select></label><label><span id="edU"></span><input id="edD" type="number" inputmode="numeric" min="1" max="700"></label><label>Penalty<select id="edP"><option value="">None</option><option>OB</option><option>Water</option></select></label><button id="edS" class="go">Save</button><button id="edA">Add a missed shot before this</button><button id="edX">Delete this shot</button><button data-close>Cancel</button></div></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
 <script src="leaflet.js"></script>
 <script>
 {
-// Hole lines from OpenStreetMap (ODbL) with the nines swapped to match the current card.
-const START=[{"tee":[41.3397019,-73.7018736],"aim":[[41.3400907,-73.7011669],[41.3405787,-73.7006113]],"front":[41.3415766,-73.7002929],"center":[41.3416806,-73.7002597],"back":[41.3417846,-73.7002265]},{"tee":[41.34238,-73.7003191],"aim":[[41.344317,-73.7007094],[41.3457897,-73.7026484]],"front":[41.3459705,-73.70273],"center":[41.3460718,-73.7027757],"back":[41.3461731,-73.7028214]},{"tee":[41.3461294,-73.7034],"aim":[],"front":[41.3450983,-73.704775],"center":[41.3450227,-73.7048757],"back":[41.3449471,-73.7049764]},{"tee":[41.3447538,-73.7050574],"aim":[[41.3448418,-73.7059908],[41.3452963,-73.7072984]],"front":[41.3452592,-73.7085261],"center":[41.3452549,-73.7086684],"back":[41.3452506,-73.7088107]},{"tee":[41.3459008,-73.7080572],"aim":[[41.3459239,-73.7069164],[41.3457662,-73.7059479],[41.3460331,-73.7055276],[41.3473017,-73.7043992]],"front":[41.3474947,-73.7033351],"center":[41.3475198,-73.7031967],"back":[41.3475449,-73.7030583]},{"tee":[41.3472552,-73.7027029],"aim":[[41.3467327,-73.7023726]],"front":[41.3452862,-73.7008539],"center":[41.3452022,-73.7007658],"back":[41.3451182,-73.7006777]},{"tee":[41.3448588,-73.7002616],"aim":[[41.3439164,-73.6998575],[41.3426961,-73.6997654]],"front":[41.342557,-73.6996874],"center":[41.3424585,-73.6996321],"back":[41.34236,-73.6995768]},{"tee":[41.3414372,-73.6995681],"aim":[],"front":[41.3401775,-73.6996705],"center":[41.3400708,-73.6996792],"back":[41.3399641,-73.6996879]},{"tee":[41.3399324,-73.6988644],"aim":[[41.338857,-73.6999999],[41.3384287,-73.700835]],"front":[41.3385116,-73.701895],"center":[41.3385227,-73.7020366],"back":[41.3385338,-73.7021782]},{"tee":[41.3393358,-73.704403],"aim":[],"front":[41.3415582,-73.7047276],"center":[41.3416645,-73.7047431],"back":[41.3417708,-73.7047586]},{"tee":[41.3422705,-73.7053668],"aim":[[41.3425959,-73.7078994]],"front":[41.3425277,-73.7095751],"center":[41.3425219,-73.7097173],"back":[41.3425161,-73.7098595]},{"tee":[41.342538,-73.710573],"aim":[[41.3435578,-73.7118897],[41.3447286,-73.7123026]],"front":[41.3449762,-73.7124786],"center":[41.3450705,-73.7125456],"back":[41.3451648,-73.7126126]},{"tee":[41.3453608,-73.7130953],"aim":[],"front":[41.3445229,-73.7137371],"center":[41.3444302,-73.7138081],"back":[41.3443375,-73.7138791]},{"tee":[41.3436446,-73.7139258],"aim":[[41.3429723,-73.712707]],"front":[41.3422821,-73.7110007],"center":[41.3422314,-73.7108753],"back":[41.3421807,-73.7107499]},{"tee":[41.3417773,-73.7109685],"aim":[[41.340555,-73.7117188],[41.339531,-73.7110204]],"front":[41.339177,-73.7099427],"center":[41.3391342,-73.7098123],"back":[41.3390914,-73.7096819]},{"tee":[41.3388646,-73.708686],"aim":[[41.3403267,-73.7078367]],"front":[41.3418631,-73.7083123],"center":[41.3419672,-73.7083445],"back":[41.3420713,-73.7083767]},{"tee":[41.3421174,-73.7076978],"aim":[],"front":[41.3418607,-73.7059276],"center":[41.3418404,-73.7057878],"back":[41.3418201,-73.705648]},{"tee":[41.3415804,-73.7042362],"aim":[[41.3397548,-73.7037894]],"front":[41.3394965,-73.7036299],"center":[41.3393995,-73.70357],"back":[41.3393025,-73.7035101]}];
+// Jim's checked course map (Dec 29, 2026). Hole lines started from OpenStreetMap (ODbL).
+const START=[{"tee":[41.33942517742652,-73.70233654975891],"aim":[[41.3400907,-73.7011669],[41.3405787,-73.7006113]],"front":[41.3415766,-73.7002929],"center":[41.3416806,-73.7002597],"back":[41.3417846,-73.7002265]},{"tee":[41.34238,-73.7003191],"aim":[[41.344317,-73.7007094],[41.3457897,-73.7026484]],"front":[41.3459705,-73.70273],"center":[41.3460718,-73.7027757],"back":[41.3461731,-73.7028214]},{"tee":[41.34602421598442,-73.70351314544679],"aim":[],"front":[41.3450983,-73.704775],"center":[41.3450227,-73.7048757],"back":[41.3449471,-73.7049764]},{"tee":[41.3447538,-73.7050574],"aim":[[41.3448418,-73.7059908],[41.3452963,-73.7072984]],"front":[41.3452592,-73.7085261],"center":[41.3452549,-73.7086684],"back":[41.3452506,-73.7088107]},{"tee":[41.3459008,-73.7080572],"aim":[[41.3459239,-73.7069164],[41.3457662,-73.7059479],[41.3460331,-73.7055276],[41.3473017,-73.7043992]],"front":[41.3474947,-73.7033351],"center":[41.3475198,-73.7031967],"back":[41.3475449,-73.7030583]},{"tee":[41.34699675380803,-73.70254755020143],"aim":[[41.3467327,-73.7023726]],"front":[41.3452862,-73.7008539],"center":[41.3452022,-73.7007658],"back":[41.3451182,-73.7006777]},{"tee":[41.3448588,-73.7002616],"aim":[[41.3439164,-73.6998575],[41.3426961,-73.6997654]],"front":[41.342557,-73.6996874],"center":[41.3424585,-73.6996321],"back":[41.34236,-73.6995768]},{"tee":[41.341417511113484,-73.69960695505144],"aim":[],"front":[41.3401775,-73.6996705],"center":[41.3400708,-73.6996792],"back":[41.3399641,-73.6996879]},{"tee":[41.339917235414916,-73.69894087314607],"aim":[[41.338857,-73.6999999],[41.3384287,-73.700835]],"front":[41.3385116,-73.701895],"center":[41.3385227,-73.7020366],"back":[41.3385338,-73.7021782]},{"tee":[41.33943252517173,-73.7043884396553],"aim":[],"front":[41.3415582,-73.7047276],"center":[41.3416645,-73.7047431],"back":[41.3417708,-73.7047586]},{"tee":[41.342298124232315,-73.70482829932173],"aim":[[41.3425959,-73.7078994]],"front":[41.3425277,-73.7095751],"center":[41.3425219,-73.7097173],"back":[41.3425161,-73.7098595]},{"tee":[41.34247542139674,-73.7105879187584],"aim":[[41.3435578,-73.7118897],[41.3447286,-73.7123026]],"front":[41.3449762,-73.7124786],"center":[41.3450705,-73.7125456],"back":[41.3451648,-73.7126126]},{"tee":[41.3453608,-73.7130953],"aim":[],"front":[41.3445229,-73.7137371],"center":[41.3444302,-73.7138081],"back":[41.3443375,-73.7138791]},{"tee":[41.3436446,-73.7139258],"aim":[[41.3429723,-73.712707]],"front":[41.3422821,-73.7110007],"center":[41.3422314,-73.7108753],"back":[41.3421807,-73.7107499]},{"tee":[41.34207385227919,-73.71050745248796],"aim":[[41.340555,-73.7117188],[41.339531,-73.7110204]],"front":[41.339177,-73.7099427],"center":[41.3391342,-73.7098123],"back":[41.3390914,-73.7096819]},{"tee":[41.3388646,-73.708686],"aim":[[41.3403267,-73.7078367]],"front":[41.3418631,-73.7083123],"center":[41.3419672,-73.7083445],"back":[41.3420713,-73.7083767]},{"tee":[41.3420773497272,-73.70748192071916],"aim":[],"front":[41.3418607,-73.7059276],"center":[41.3418404,-73.7057878],"back":[41.3418201,-73.705648]},{"tee":[41.341848996901994,-73.70438128709795],"aim":[[41.3397548,-73.7037894]],"front":[41.3394965,-73.7036299],"center":[41.3393995,-73.70357],"back":[41.3393025,-73.7035101]}];
 const PAR=[4, 5, 3, 4, 5, 4, 4, 3, 4, 4, 5, 4, 3, 4, 5, 4, 3, 4],WHITE=[349, 514, 172, 345, 541, 274, 279, 156, 361, 275, 447, 372, 134, 325, 484, 401, 159, 306];
+/*SG-START*/
+// Line-for-line port of sg_calculator.py (baseline 10idx-v1)
+const SG=(()=>{
+const PUTT=[[1.5,1.01],[2,1.05],[3,1.10],[4,1.20],[5,1.32],[7,1.47],[10,1.63],[14,1.80],[15,1.83],[20,1.87],[25,1.93],[30,1.97],[40,2.02],[50,2.10],[60,2.15],[999,2.20]];
+const FULL=[[5,1.80],[10,2.10],[15,2.25],[20,2.40],[25,2.52],[30,2.60],[40,2.70],[50,2.80],[60,2.90],[75,3.00],[100,3.10],[125,3.15],[140,3.20],[150,3.25],[175,3.35],[200,3.50],[225,3.60],[250,3.68],[275,3.75],[300,3.82],[325,3.88],[350,3.93],[400,4.03],[450,4.12],[500,4.20],[999,4.30]];
+const look=(t,d,z)=>{for(const[c,v]of t)if(d<=c)return v;return z};
+const scratch=(d,lie)=>{if(lie==='putt')return look(PUTT,d,2.20);const b=look(FULL,d,4.30)+0.046;return lie==='rough'||lie==='fringe'?b+.15:lie==='sand'?b+.30:b};
+const A=[[1.5,96],[4.5,65],[7.5,39],[10.5,26],[15,18],[21,10],[27,7],[33,3]];
+const make10=ft=>{if(ft<=1.5)return .96;if(ft>=33)return .03;for(let i=0;i<A.length-1;i++){const[x0,y0]=A[i],[x1,y1]=A[i+1];if(x0<=ft&&ft<=x1)return(y0+(y1-y0)*(ft-x0)/(x1-x0))/100}};
+const even=x=>{const f=Math.floor(x),r=x-f;return r<.5?f:r>.5?f+1:f%2?f+1:f};
+const memo={};
+const putt10=ft=>{ft=even(ft*2)/2;if(ft in memo)return memo[ft];return memo[ft]=ft<=1.5?1+(1-make10(1.5)):1+(1-make10(ft))*putt10(Math.min(Math.min(6,Math.max(1.5,.10*ft)),ft-.5))};
+const off=d=>d<=5?.20:d<=50?.20+(.25-.20)*(d-5)/45:.25+1.15*((Math.min(d,500)-50)/450)**1.25;
+const ten=(d,lie)=>lie==='putt'?putt10(d):scratch(d,'fairway')+off(d);
+const shot=(s,E)=>{const e=E(s.f,s.l);if(s.pen)return e-E(s.drop,'fairway')-2;if(s.t===0)return e-1;return e-E(s.t,s.u==='ft'?'putt':'fairway')-1};
+const cat=(l,f)=>l==='putt'?'putting':l==='fringe'?'shortgame':f<=50?'shortgame':f<=200&&l!=='tee'?'approach':'tee';
+return{scratch,ten,vsScratch:s=>shot(s,scratch),vs10:s=>shot(s,ten),cat}})();
+/*SG-END*/
 const KEY='somers-golf-v1',$=i=>document.getElementById(i),R=Math.PI/180;
 const yds=(a,b)=>{const x=Math.sin((b[0]-a[0])*R/2)**2+Math.cos(a[0]*R)*Math.cos(b[0]*R)*Math.sin((b[1]-a[1])*R/2)**2;return 2*6371008.8*Math.asin(Math.sqrt(x))*1.0936133};
-const clone=o=>JSON.parse(JSON.stringify(o));
-const fresh=()=>({app:'somers-golf',v:1,holes:START.map(h=>({...clone(h),trouble:[],done:false}))});
-const isPt=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180;
-const valid=d=>d&&d.app==='somers-golf'&&Array.isArray(d.holes)&&d.holes.length===18&&d.holes.every(h=>h&&['tee','front','center','back'].every(k=>isPt(h[k]))&&Array.isArray(h.aim)&&h.aim.every(isPt)&&Array.isArray(h.trouble)&&h.trouble.every(t=>t&&isPt(t.p)&&TYPES[t.type]));
+const clone=o=>JSON.parse(JSON.stringify(o)),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+const sgn=(x,d=2)=>(x<0?'\u2212':'+')+Math.abs(x).toFixed(d);
 const TYPES={ob:['OB','#dc2626'],water:['Water','#2563eb'],bunker:['Bunker','#a16207'],other:['Other trouble','#7c3aed']};
 const PTS={tee:['T','#111'],front:['F','#ea580c'],center:['C','#15803d'],back:['B','#9333ea']};
 const NAMES={tee:'your usual tee',front:'the front edge of the green',center:'the center of the green',back:'the back edge of the green'};
-let state=fresh(),n=0,sel=null,undo=[],me=null,watch=null,meMark=null,samples=null,saveOk=true;
-try{const s=JSON.parse(localStorage.getItem(KEY));if(valid(s))state=s}catch{}
+const CLUBS=[['Wood','Wood'],['4 Hybrid','4 Hyb'],['6 Hybrid','6 Hyb'],['5 Iron','5'],['6 Iron','6'],['7 Iron','7'],['8 Iron','8'],['9 Iron','9'],['PW','PW'],['Approach Wedge','App W'],['Rusty (52°)','Rusty'],['Putter','Putt']];
+const CATS={tee:'Off the tee',approach:'Approach',shortgame:'Short game',putting:'Putting'};
+const isPt=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180;
+const pos=x=>Number.isFinite(x)&&x>0&&x<1000;
+const okMap=h=>h&&['tee','front','center','back'].every(k=>isPt(h[k]))&&Array.isArray(h.aim)&&h.aim.every(isPt)&&Array.isArray(h.trouble)&&h.trouble.every(t=>t&&isPt(t.p)&&TYPES[t.type]);
+const okShot=s=>s&&CLUBS.some(c=>c[0]===s.c)&&(s.c==='Putter'?pos(s.ft):isPt(s.p)||pos(s.y))&&(!s.pen||s.pen==='OB'||s.pen==='Water');
+const okRound=r=>r&&Number.isFinite(r.id)&&typeof r.date==='string'&&Array.isArray(r.holes)&&r.holes.length===18&&r.holes.every(h=>h&&Array.isArray(h.shots)&&h.shots.every(okShot)&&(h.pin===null||isPt(h.pin)));
+const valid=d=>d&&d.app==='somers-golf'&&Array.isArray(d.holes)&&d.holes.length===18&&d.holes.every(okMap)&&(d.rounds===undefined||Array.isArray(d.rounds)&&d.rounds.every(okRound));
+let state={app:'somers-golf',v:2,holes:START.map(h=>({...clone(h),trouble:[],done:true})),rounds:[],active:null};
+let n=0,tab='play',sel=null,undo=[],pUndo=[],me=null,buf=[],watch=null,meMark=null,busy=false,saveOk=true,missSel=[],puttMode=false,openRound=null;
+let blocked=false;
+try{const raw=localStorage.getItem(KEY);if(raw){const s=JSON.parse(raw);if(valid(s))state={...s,v:2,rounds:s.rounds||[],active:s.active??null};else{localStorage.setItem(KEY+'-unread',raw)}}}catch{}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));saveOk=true}catch{saveOk=false}}
-const say=t=>{$('msg').textContent=saveOk?t:'This phone would not save that change. Save a backup file from the Menu.'};
-const H=()=>state.holes[n];
+const warn='This phone would not save that. Save a backup file from the Rounds tab.';
+const say=t=>{$(tab==='play'?'pMsg':'msg').textContent=saveOk?t:warn};
+const H=(i=n)=>state.holes[i],round=()=>state.rounds.find(r=>r.id===state.active)||null,hr=()=>round()?.holes[n];
 const len=h=>[h.tee,...h.aim,h.center].reduce((s,p,i,a)=>i?s+yds(a[i-1],p):0,0);
-function change(fn,t){undo.push([n,JSON.stringify(H())]);if(undo.length>40)undo.shift();fn(H());persist();draw();say(typeof t==='function'?t():t)}
 
+// ---------- distances and scoring ----------
+// Along-the-hole distance: from p to the next bend ahead, then on to the pin.
+function route(p,h,pin){const V=[h.tee,...h.aim,pin],k=Math.cos(p[0]*R),xy=q=>[(q[1]-p[1])*k,q[0]-p[0]];let best=1/0,at=V.length-1;
+  for(let i=1;i<V.length;i++){const a=xy(V[i-1]),b=xy(V[i]),d=[b[0]-a[0],b[1]-a[1]],L=d[0]**2+d[1]**2||1e-18,t=Math.max(0,Math.min(1,-(a[0]*d[0]+a[1]*d[1])/L)),m=Math.hypot(a[0]+t*d[0],a[1]+t*d[1]);if(m<=best){best=m;at=i}}
+  let s=yds(p,V[at]);for(let i=at+1;i<V.length;i++)s+=yds(V[i-1],V[i]);return s}
+const toPin=(p,i,pin,tee)=>{const q=pin||H(i).center,s=yds(p,q);return Math.max(1,Math.round((tee&&PAR[i]>3)||s>230?route(p,H(i),q):s))};
+function evalHole(i,r){const S=r.shots,F=S.map((s,j)=>s.c==='Putter'?s.ft:pos(s.y)?s.y:toPin(s.p,i,r.pin,j===0));
+  return S.map((s,j)=>{const putt=s.c==='Putter',tee=j===0||(!putt&&S[j-1].pen&&s.p&&S[0].p&&yds(s.p,S[0].p)<15),l=putt?'putt':tee?'tee':'fairway',o={s,f:F[j],l,cat:SG.cat(l,F[j]),sg:null,ten:null,went:null},nx=S[j+1];
+    const q={f:F[j],l};
+    if(s.pen){if(!nx)return o;q.pen=s.pen;q.drop=nx.c==='Putter'?Math.max(1,Math.round(nx.ft/3)):F[j+1]}
+    else if(!nx){if(!r.done)return o;q.t=0}
+    else{q.t=F[j+1];q.u=nx.c==='Putter'?'ft':'yds'}
+    o.sg=SG.vsScratch(q);o.ten=SG.vs10(q);
+    if(!putt&&!s.pen)o.went=nx&&s.p&&nx.p?Math.round(yds(s.p,nx.p)):q.t===0?F[j]:Math.max(0,Math.round(F[j]-(q.u==='ft'?q.t/3:q.t)));
+    return o})}
+const strokes=r=>r.shots.length+r.shots.filter(s=>s.pen).length;
+function sum(r){const o={score:0,par:0,holes:0,open:0,sg:0,ten:0,cats:{tee:0,approach:0,shortgame:0,putting:0},rows:[]};
+  r.holes.forEach((h,i)=>{if(!h.shots.length)return;if(!h.done)return void o.open++;const e=evalHole(i,h),t=e.reduce((a,x)=>a+x.ten,0),k=strokes(h);
+    o.holes++;o.score+=k;o.par+=PAR[i];o.ten+=t;o.sg+=e.reduce((a,x)=>a+x.sg,0);e.forEach(x=>o.cats[x.cat]+=x.ten);o.rows.push([i+1,PAR[i],k,h.shots.filter(s=>s.c==='Putter').length,t])});return o}
+const vsPar=(s,p)=>s===p?'E':s>p?'+'+(s-p):'\u2212'+(p-s);
+
+// ---------- map ----------
 const map=L.map('map',{zoomControl:false,maxZoom:21,minZoom:14,zoomSnap:.25,tapHold:false});
 L.tileLayer('https://orthos.its.ny.gov/arcgis/rest/services/wms/2025/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:21,attribution:'Photo: NYS ITS Geospatial Services. Course data © OpenStreetMap contributors'}).addTo(map);
 map.attributionControl.setPrefix(false);
 const layer=L.layerGroup().addTo(map);
 const icon=(txt,color,on,size=26)=>L.divIcon({className:'',iconSize:[size,size],html:`<div class="pin${on?' sel':''}" style="background:${color};width:${size}px;height:${size}px">${txt}</div>`});
-function draw(){
-  const h=H();layer.clearLayers();
-  $('title').textContent=`Hole ${n+1}  ·  Par ${PAR[n]}`;
-  const m=Math.round(len(h)),off=m-WHITE[n];
-  $('yds').textContent=`Map ${m} yd  ·  White tee card ${WHITE[n]}`;$('yds').className=Math.abs(off)>15?'off':'';
+const fit=()=>{const h=H();map.fitBounds(L.latLngBounds([h.tee,...h.aim,h.front,h.center,h.back]),{padding:[26,26],animate:false})};
+function drawMap(){const h=H(),edit=tab==='map';layer.clearLayers();
   L.polyline([h.tee,...h.aim,h.center],{color:'#fff',weight:2,dashArray:'6 6',interactive:false}).addTo(layer);
-  h.aim.forEach((p,i)=>L.marker(p,{icon:icon('','#64748b',false,18),draggable:true}).addTo(layer).on('dragend',e=>{const q=e.target.getLatLng();change(x=>x.aim[i]=[q.lat,q.lng],'Bend moved.')}));
-  for(const k in PTS)L.marker(h[k],{icon:icon(PTS[k][0],PTS[k][1],sel===k),draggable:true,zIndexOffset:sel===k?1000:500}).addTo(layer)
-    .on('click',()=>pick(k)).on('dragend',e=>{const q=e.target.getLatLng();change(x=>x[k]=[q.lat,q.lng],()=>`Moved. ${tip()}`)});
-  h.trouble.forEach((t,i)=>L.marker(t.p,{icon:icon('!',TYPES[t.type][1]),draggable:true}).addTo(layer)
-    .on('click',()=>ask(TYPES[t.type][0],'Remove this trouble spot?','Remove',()=>change(x=>x.trouble.splice(i,1),'Removed.')))
-    .on('dragend',e=>{const q=e.target.getLatLng();change(x=>x.trouble[i].p=[q.lat,q.lng],'Moved.')}));
-  document.querySelectorAll('#pts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===sel));
-  $('undo').disabled=!undo.length;$('done').textContent=h.done?'Checked ✓':'Looks right ✓';
-  $('here').hidden=!(me&&sel);
-  if(me){if(meMark)meMark.setLatLng([me.lat,me.lon]);else meMark=L.circleMarker([me.lat,me.lon],{radius:8,color:'#fff',weight:3,fillColor:'#0ea5e9',fillOpacity:1,interactive:false}).addTo(map)}
+  h.trouble.forEach((t,i)=>{const m=L.marker(t.p,{icon:icon('!',TYPES[t.type][1],false,edit?26:18),draggable:edit,interactive:edit}).addTo(layer);
+    if(edit)m.on('click',()=>ask(TYPES[t.type][0],'Remove this trouble spot?','Remove',()=>change(x=>x.trouble.splice(i,1),'Removed.'))).on('dragend',e=>{const q=e.target.getLatLng();change(x=>x.trouble[i].p=[q.lat,q.lng],'Moved.')})});
+  if(edit){
+    // every logged shot on this hole: green gained strokes, red lost them
+    state.rounds.forEach(r=>evalHole(n,r.holes[n]).forEach(x=>{if(x.s.p&&x.ten!==null)L.circleMarker(x.s.p,{radius:5,color:'#fff',weight:1,fillColor:x.ten>=0?'#22c55e':'#ef4444',fillOpacity:.9,interactive:false}).addTo(layer)}));
+    h.aim.forEach((p,i)=>L.marker(p,{icon:icon('','#64748b',false,18),draggable:true}).addTo(layer).on('dragend',e=>{const q=e.target.getLatLng();change(x=>x.aim[i]=[q.lat,q.lng],'Bend moved.')}));
+    for(const k in PTS)L.marker(h[k],{icon:icon(PTS[k][0],PTS[k][1],sel===k),draggable:true,zIndexOffset:sel===k?1000:500}).addTo(layer).on('click',()=>pick(k)).on('dragend',e=>{const q=e.target.getLatLng();change(x=>x[k]=[q.lat,q.lng],()=>`Moved. ${tip()}`)});
+  }else{const r=hr(),pin=r?.pin||h.center;
+    L.marker(pin,{icon:icon('⚑','#15803d',false,24),interactive:false}).addTo(layer);
+    if(r){const P=r.shots.map((s,i)=>[s,i]).filter(x=>x[0].p);if(P.length)L.polyline([...P.map(x=>x[0].p),...(r.shots.at(-1).c==='Putter'||r.done?[pin]:[])],{color:'#facc15',weight:3,interactive:false}).addTo(layer);
+      P.forEach(([s,i])=>L.marker(s.p,{icon:icon(i+1,'#111',false,22),interactive:false}).addTo(layer))}}
+  drawMe()}
+function drawMe(){if(me){const q=[me.lat,me.lon];if(meMark)meMark.setLatLng(q);else meMark=L.circleMarker(q,{radius:8,color:'#fff',weight:3,fillColor:'#0ea5e9',fillOpacity:1,interactive:false}).addTo(map)}else if(meMark){meMark.remove();meMark=null}}
+
+// ---------- screens ----------
+function draw(){
+  const isR=tab==='rounds',isP=tab==='play',r=hr();
+  $('wrap').hidden=isR;$('rounds').hidden=!isR;$('play').hidden=!isP;$('mapPanel').hidden=tab!=='map';$('prev').style.visibility=$('next').style.visibility=isR?'hidden':'';
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===tab));
+  $('yds').className='';
+  if(isR){$('title').textContent='Rounds';$('yds').textContent='';return drawRounds()}
+  $('title').textContent=`Hole ${n+1}  ·  Par ${PAR[n]}`;
+  if(isP){const s=round()&&sum(round());$('yds').textContent=s?s.holes?`${s.score} through ${s.holes} (${vsPar(s.score,s.par)})  ·  ${sgn(s.ten,1)} vs 9.9`:`White ${WHITE[n]} yards`:`White ${WHITE[n]} yards`}
+  else{const m=Math.round(len(H()));$('yds').textContent=`Map ${m} yd  ·  White tee card ${WHITE[n]}`;$('yds').className=Math.abs(m-WHITE[n])>15?'off':''}
+  drawMap();
+  if(isP){const fin=r?.done,p=r&&!fin&&(puttMode||r.shots.at(-1)?.c==='Putter');
+    $('pStart').hidden=!!round();$('far').hidden=!r||fin||p;$('clubs').hidden=!r||fin||p;$('putt').hidden=!p;$('fin').hidden=!fin;$('acts').hidden=!r;
+    if(r){$('shots').textContent=`Shots ${strokes(r)}`;$('shots').disabled=!r.shots.length;$('pUndo').disabled=!pUndo.length&&!puttMode;
+      const last=r.shots.at(-1);$('pen').disabled=!last||last.c==='Putter'||fin;$('pen').textContent=last?.pen?'Undo pen':'Penalty';$('holed').disabled=!last||last.c==='Putter'||!!last.pen||fin;$('pinHere').textContent=r.pin?'Pin set ✓':'At pin';
+      if(p)$('ftL').textContent=`Putt ${r.shots.filter(s=>s.c==='Putter').length+1}, feet`;
+      if(fin){const k=strokes(r),t=evalHole(n,r).reduce((a,x)=>a+x.ten,0);$('finT').textContent=`Hole ${n+1}: ${k} (${vsPar(k,PAR[n])})  ·  ${sgn(t)} vs 9.9`}
+      drawFar()}}
+  else{document.querySelectorAll('#pts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===sel));$('undo').disabled=!undo.length;$('done').textContent=H().done?'Checked ✓':'Looks right ✓';$('here').hidden=!(me&&sel);$('gps').textContent=watch===null?'GPS':me?'GPS on':'Finding'}
 }
-const fit=()=>{const h=H();map.fitBounds(L.latLngBounds([h.tee,...h.aim,h.front,h.center,h.back]),{padding:[30,30],animate:false})};
-const tip=()=>{const d=Math.round(len(H()))-WHITE[n];return Math.abs(d)>15?`The map is ${Math.abs(d)} yards ${d>0?'longer':'shorter'} than the card. The tee is the likeliest culprit.`:'The yardage is close to the card.'};
-function go(i){n=(i+18)%18;sel=null;draw();fit();say(`${H().done?'Checked already. ':''}${tip()}`)}
-function pick(k){sel=sel===k?null:k;draw();
-  if(!sel)return say(tip());
-  if(k==='trouble')return say('Tap the photo where the trouble is.');
-  map.setView(H()[k],Math.max(map.getZoom(),19));say(`Tap the photo at ${NAMES[k]}.`)}
-function put(p){
-  if(sel==='trouble'){$('types').replaceChildren(...Object.entries(TYPES).map(([k,[t]])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('dTrouble').close();sel=null;change(h=>h.trouble.push({p,type:k}),`${t} added. Tap its marker to remove it.`)};return b}),closer());$('dTrouble').showModal();return}
+const isFar=()=>!me||yds([me.lat,me.lon],H().center)>1500;
+function drawFar(){const h=H(),q=me&&[me.lat,me.lon],bad=isFar(),pin=hr()?.pin;
+  const c=bad?0:toPin(q,n,pin,!hr()?.shots.length),s=bad?0:yds(q,pin||h.center),d=c-s;
+  $('yF').textContent=bad?'--':Math.max(0,Math.round(yds(q,h.front)+(s>230?d:0)));$('yC').textContent=bad?'--':c;$('yB').textContent=bad?'--':Math.max(0,Math.round(yds(q,h.back)+(s>230?d:0)))}
+function go(i){n=(i+18)%18;$('flash').hidden=true;sel=null;puttMode=false;missSel=[];$('ft').value='';drawMiss();draw();if(tab!=='rounds')fit();say(tab==='map'?`${H().done?'Checked already. ':''}${tip()}`:hint())}
+const hint=()=>{const r=hr();if(!r)return'';if(r.done)return r.pin?'':'At the hole? Tap At pin to sharpen the approach numbers.';if(puttMode||r.shots.at(-1)?.c==='Putter')return'Type the distance, then Made it or Missed.';return r.shots.length?'At your ball, tap the club you are about to hit.':'On the tee, tap your club.'};
+function setTab(t){tab=t;sel=null;if(t==='rounds')openRound=null;draw();if(t!=='rounds'){map.invalidateSize();fit();say(t==='map'?tip():hint())}if(t==='play'&&round()&&watch===null&&!blocked)gpsStart()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(!busy)setTab(b.dataset.tab)});
+$('prev').onclick=()=>busy||go(n-1);$('next').onclick=()=>busy||go(n+1);
+
+// ---------- GPS ----------
+function gpsStart(){if(!navigator.geolocation)return say('No GPS access here. You can still type distances.');
+  if(watch!==null)navigator.geolocation.clearWatch(watch);buf=[];
+  watch=navigator.geolocation.watchPosition(got,e=>{if(e.code===1){blocked=true;gpsStop();say('GPS was denied, so distances have to be typed. Check Location in iPhone Settings.')}},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
+function got(p){const t=p.timestamp>1e12?p.timestamp:Date.now();if(Date.now()-t>10000)return;const was=!!me;
+  me={lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.max(p.coords.accuracy,.5),t:Date.now()};buf.push(me);if(buf.length>60)buf.shift();drawMe();blocked=false;
+  if(tab==='play'&&hr()&&!hr().done)drawFar();
+  if(tab==='map'){if(!was)draw();if(!sel){const a=[me.lat,me.lon],h=H();say(isFar()?"GPS works, but you're not on this hole right now.":`From you: front ${Math.round(yds(a,h.front))}, center ${Math.round(yds(a,h.center))}, back ${Math.round(yds(a,h.back))}. GPS is within about ${Math.round(me.acc*1.0936)} yards.`)}}}
+function gpsStop(){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;me=null;buf=[];draw()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watch!==null){me=null;gpsStart();draw()}});
+// Average a few fresh readings. Null when no usable fix arrives.
+function spot(secs){return new Promise(done=>{if(blocked)return done(null);if(watch===null)gpsStart();const t0=Date.now();
+  const extra=p=>got(p);navigator.geolocation?.getCurrentPosition(extra,()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:9000});
+  const iv=setInterval(()=>{const s=(Date.now()-t0)/1000,g=buf.filter(p=>p.t>=t0-1000);if(!blocked&&(s<secs||(!g.length&&s<10)))return;clearInterval(iv);
+    if(!g.length)return done(null);let w=0,a=0,o=0;for(const p of g){const q=1/p.acc**2;w+=q;a+=p.lat*q;o+=p.lon*q}
+    const p=[a/w,o/w];done(yds(p,H().center)>1500?null:{p,acc:Math.round(Math.min(...g.map(x=>x.acc))*1.0936)})},150)})}
+async function locate(){busy=true;document.querySelectorAll('#play button').forEach(b=>b.disabled=true);say('Hold still a second...');const s=await spot(2.5);busy=false;document.querySelectorAll('#play button').forEach(b=>b.disabled=false);return s}
+
+// ---------- playing ----------
+function act(fn){const r=hr();pUndo.push([n,JSON.stringify(r),puttMode]);if(pUndo.length>60)pUndo.shift();fn(r);persist();draw()}
+let ftm;
+function flash(j){const r=hr(),x=evalHole(n,r)[j];if(!x||x.ten===null)return;const f=$('flash');f.replaceChildren(el('span',`${x.s.c}${x.s.c==='Putter'?`, ${x.f} feet`:x.s.pen?`, ${x.s.pen}`:`, ${x.went} yards`}`),el('b',sgn(x.ten),x.ten>=0?'up':'down'),el('span',`strokes vs 9.9  ·  ${sgn(x.sg)} vs scratch`));f.hidden=false;clearTimeout(ftm);ftm=setTimeout(()=>f.hidden=true,5000)}
+function add(s){const r=hr();act(r=>r.shots.push(s));flash(r.shots.length-2)}
+CLUBS.forEach(([c,short])=>{const b=el('button',short);b.setAttribute('aria-label',c);b.onclick=()=>club(c);$('clubs').append(b)});
+async function club(c){if(busy)return;
+  if(c==='Putter'){puttMode=true;draw();say(hint());return}
+  const s=await locate();
+  if(s){add({c,p:s.p,a:s.acc,y:null,pen:null});say(`${c} logged from ${evalHole(n,hr()).at(-1).f} yards.${s.acc>15?` GPS was rough (${s.acc} yards). Tap Shots to fix it if it looks off.`:''}`)}
+  else{draw();number('No GPS on this hole','How many yards to the pin?',v=>{add({c,p:null,y:v,pen:null});say(`${c} logged from ${v} yards.`)})}}
+function number(t,p,fn){$('numT').textContent=t;$('numP').textContent=p;$('num').value='';$('numY').onclick=()=>{const v=Math.round(+$('num').value);if(!(v>0&&v<=700))return $('num').focus();$('dNum').close();fn(v)};$('dNum').showModal()}
+function drawMiss(){$('miss').replaceChildren(...['Short','Long','High','Low'].map(m=>{const b=el('button',m,'chip');b.setAttribute('aria-pressed',missSel.includes(m));b.onclick=()=>{missSel=missSel.includes(m)?missSel.filter(x=>x!==m):[...missSel,m];drawMiss()};return b}))}
+function putt(made){const v=Math.round(+$('ft').value*2)/2;if(!(v>0&&v<=200)){$('ft').focus();return say('Type how many feet the putt was.')}
+  const miss=made?[]:missSel;act(r=>{r.shots.push({c:'Putter',ft:v,miss,pen:null});if(made)r.done=true});const L=hr().shots.length;missSel=[];$('ft').value='';drawMiss();if(made)puttMode=false;draw();flash(made?L-1:L-2);say(made?hint():'Now the next putt.')}
+$('made').onclick=()=>putt(true);$('missed').onclick=()=>putt(false);
+$('holed').onclick=()=>{act(r=>r.done=true);flash(hr().shots.length-1);say('What a shot. '+hint())};
+$('pen').onclick=()=>{const L=hr().shots.at(-1);if(L.pen){act(r=>r.shots.at(-1).pen=null);return say('Penalty removed.')}
+  choose('What happened to that shot?',[['OB','OB'],['Water','Water']],v=>{act(r=>r.shots.at(-1).pen=v);say(`${v} added, one penalty stroke. Tap your next club where you drop or re-hit.`)})};
+$('pinHere').onclick=async()=>{const s=await locate();draw();if(!s)return say("I can't place you on this hole, so the pin stays at the center.");if(yds(s.p,H().center)>45)return say("You're not on the green yet, so I left the pin alone.");act(r=>r.pin=s.p);say('Pin marked. Distances on this hole are updated.')};
+$('pUndo').onclick=()=>{if(puttMode&&hr().shots.at(-1)?.c!=='Putter'){puttMode=false;draw();return say(hint())}const u=pUndo.pop();if(!u||!round())return;round().holes[u[0]]=JSON.parse(u[1]);persist();if(u[0]!==n)go(u[0]);puttMode=u[2];$('flash').hidden=true;draw();say('Undone.')};
+$('nextHole').onclick=()=>go(n+1);
+document.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{const d=new Date();const r={id:d.getTime(),date:[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-'),holes:Array.from({length:18},()=>({shots:[],pin:null,done:false}))};state.rounds.push(r);state.active=r.id;pUndo=[];persist();go(+b.dataset.start);gpsStart()});
+$('finish').onclick=()=>{const s=sum(round());ask('Finish this round?',`${s.holes} holes, ${s.score} strokes.${s.open?` ${s.open} unfinished hole${s.open>1?'s':''} won't count.`:''} You can reopen it later.`,'Finish',()=>{const id=state.active;state.active=null;pUndo=[];persist();gpsStop();tab='rounds';openRound=id;draw()})};
+$('shots').onclick=()=>{const e=evalHole(n,hr());choose(`Hole ${n+1} shots`,e.map((x,i)=>[i,`${i+1}. ${x.s.c}, ${x.f} ${x.l==='putt'?'ft':'yd'}${x.s.pen?', '+x.s.pen:''}${x.ten===null?'':'  '+sgn(x.ten)}`]),edit)};
+CLUBS.forEach(c=>$('edC').append(el('option',c[0])));
+function edit(i,isNew){const r=hr(),x=isNew?null:evalHole(n,r)[i];$('edT').textContent=isNew?'Add a missed shot':`Shot ${i+1}`;$('edC').value=isNew?'7 Iron':x.s.c;$('edD').value=isNew?'':x.f;$('edP').value=x?.s.pen||'';
+  const unit=()=>{$('edU').textContent=$('edC').value==='Putter'?'Feet to the hole':'Yards to the pin'};$('edC').onchange=unit;unit();$('edA').hidden=$('edX').hidden=!!isNew;
+  $('edS').onclick=()=>{const c=$('edC').value,p=c==='Putter',v=p?Math.round(+$('edD').value*2)/2:Math.round(+$('edD').value);if(!(v>0&&v<=(p?200:700)))return $('edD').focus();
+    const old=x?.s,s=p?{c,ft:v,miss:old?.miss||[],pen:null}:{c,p:old?.p||null,a:old?.a,y:old&&old.c!=='Putter'&&v===x.f?old.y??null:v,pen:$('edP').value||null};
+    $('dEdit').close();act(r=>isNew?r.shots.splice(i,0,s):r.shots[i]=s);say('Shot saved.')};
+  $('edA').onclick=()=>{$('dEdit').close();edit(i,true)};
+  $('edX').onclick=()=>{$('dEdit').close();act(r=>{r.shots.splice(i,1);if(i===r.shots.length)r.done=false});say('Shot deleted.')};$('dEdit').showModal()}
+
+// ---------- rounds ----------
+function table(head,rows){const t=el('table'),h=el('tr');head.forEach(x=>h.append(el('th',x)));t.append(h);rows.forEach(r=>{const tr=el('tr');r.forEach(x=>tr.append(el('td',x)));t.append(tr)});return t}
+const nice=d=>new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+function drawRounds(){const m=$('rounds');m.replaceChildren();m.scrollTop=0;const r=state.rounds.find(x=>x.id===openRound),btn=(t,f,c)=>{const b=el('button',t,c);b.onclick=f;return b};
+  if(r){const s=sum(r);m.append(el('h2',nice(r.date)),el('p',s.holes?`${s.score} (${vsPar(s.score,s.par)}) over ${s.holes} holes. ${sgn(s.ten)} strokes vs 9.9, ${sgn(s.sg)} vs scratch.`:'No finished holes yet.'));
+    if(s.holes)m.append(table(['','vs 9.9'],Object.keys(CATS).map(c=>[CATS[c],sgn(s.cats[c])])),el('h2','Hole by hole'),table(['Hole','Par','Score','Putts','vs 9.9'],s.rows.map(x=>[x[0],x[1],x[2],x[3],sgn(x[4])])));
+    const a=el('div',null,'stack');a.style.marginTop='16px';a.append(btn('Save backup file',save,'go'));
+    if(!state.active)a.append(btn('Reopen this round',()=>{state.active=r.id;pUndo=[];persist();const f=r.holes.findIndex(h=>h.shots.length&&!h.done);n=f<0?Math.max(0,r.holes.findLastIndex(h=>h.shots.length)):f;setTab('play')}));
+    a.append(btn('Delete this round',()=>ask('Delete this round?','This cannot be undone.','Delete',()=>{state.rounds=state.rounds.filter(x=>x!==r);if(state.active===r.id)state.active=null;openRound=null;persist();draw()})),btn('Back to all rounds',()=>{openRound=null;draw()}));return m.append(a)}
+  m.append(el('h2','Rounds'));if(!state.rounds.length)m.append(el('p','Your rounds will show up here.'));
+  [...state.rounds].reverse().forEach(r=>{const s=sum(r),b=btn(null,()=>{openRound=r.id;draw()},'card');b.append(el('span',nice(r.date)+(r.id===state.active?' (playing)':'')),el('b',s.holes?`${s.score} (${vsPar(s.score,s.par)}), ${s.holes} holes`:'Just started'));m.append(b)});
+  const C={},K={};let holes=0;state.rounds.forEach(r=>r.holes.forEach((h,i)=>{if(!h.done)return;holes++;evalHole(i,h).forEach(x=>{const c=C[x.s.c]??={k:0,t:0,w:0,d:0};c.k++;c.t+=x.ten;if(x.went!==null){c.w++;c.d+=x.went}K[x.cat]=(K[x.cat]||0)+x.ten})}));
+  if(holes)m.append(el('h2','Per 18 holes, vs 9.9'),table(['','Strokes'],Object.keys(CATS).map(c=>[CATS[c],sgn((K[c]||0)*18/holes)])),el('h2','By club'),table(['Club','Shots','Avg yds','SG per shot'],CLUBS.filter(c=>C[c[0]]).map(([c])=>[c,C[c].k,C[c].w?Math.round(C[c].d/C[c].w):'',sgn(C[c].t/C[c].k)])));
+  const a=el('div',null,'stack');a.style.marginTop='20px';const home=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  a.append(btn('Save backup file',save),btn('Load backup file',()=>$('file').click()),el('small',`Opened as: ${home?'home screen app':'browser tab'}. The two keep separate data, so stick to the home screen app.`));m.append(a)}
+
+// ---------- course editing ----------
+function change(fn,t){undo.push([n,JSON.stringify(H())]);if(undo.length>40)undo.shift();fn(H());persist();draw();say(typeof t==='function'?t():t)}
+const tip=()=>{const d=Math.round(len(H()))-WHITE[n];return Math.abs(d)>15?`The map is ${Math.abs(d)} yards ${d>0?'longer':'shorter'} than the card. Check the tee and the bends.`:'The yardage is close to the card.'};
+function pick(k){sel=sel===k?null:k;draw();if(!sel)return say(tip());if(k==='trouble')return say('Tap the photo where the trouble is.');map.setView(H()[k],Math.max(map.getZoom(),19));say(`Tap the photo at ${NAMES[k]}.`)}
+function put(p){if(sel==='trouble')return choose("What's here?",Object.entries(TYPES).map(([k,v])=>[k,v[0]]),k=>{sel=null;change(h=>h.trouble.push({p,type:k}),`${TYPES[k][0]} added. Tap its marker to remove it.`)});
   const k=sel;sel=null;change(h=>h[k]=p,()=>`Moved ${NAMES[k]}. ${k==='tee'||k==='center'?tip():''}`);if(k==='tee')fit()}
-function closer(){const b=document.createElement('button');b.textContent='Cancel';b.onclick=()=>$('dTrouble').close();return b}
-map.on('click',e=>{if(sel)put([e.latlng.lat,e.latlng.lng])});
+map.on('click',e=>{if(tab==='map'&&sel)put([e.latlng.lat,e.latlng.lng])});
 document.querySelectorAll('#pts button').forEach(b=>b.onclick=()=>pick(b.dataset.p));
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-$('prev').onclick=()=>go(n-1);$('next').onclick=()=>go(n+1);
-$('undo').onclick=()=>{const u=undo.pop();if(!u)return;state.holes[u[0]]=JSON.parse(u[1]);persist();if(u[0]!==n)go(u[0]);else draw();say('Undone.')};
-$('done').onclick=()=>{const was=H().done;change(h=>h.done=!was,'');if(was)return say('Marked as not checked.');
-  const left=state.holes.findIndex((h,i)=>!h.done&&i>n),any=state.holes.findIndex(h=>!h.done);
-  if(any<0)return say('All 18 holes checked. Open the Menu and save a backup file.');go(left<0?any:left)};
+function choose(t,opts,fn){$('pickT').textContent=t;$('pickB').replaceChildren(...opts.map(([v,x])=>{const b=el('button',x);b.onclick=()=>{$('dPick').close();fn(v)};return b}));const c=el('button','Cancel');c.onclick=()=>$('dPick').close();$('pickB').append(c);$('dPick').showModal()}
 function ask(t,p,y,fn){$('askT').textContent=t;$('askP').textContent=p;$('askY').textContent=y;$('askY').onclick=()=>{$('dAsk').close();fn()};$('dAsk').showModal()}
-$('menu').onclick=()=>{$('prog').textContent=`${state.holes.filter(h=>h.done).length} of 18 holes checked`;
-  $('jump').replaceChildren(...state.holes.map((h,i)=>{const b=document.createElement('button');b.textContent=i+1;b.className=h.done?'ok':'';b.onclick=()=>{$('dMenu').close();go(i)};return b}));$('dMenu').showModal()};
-$('reset').onclick=()=>{$('dMenu').close();ask(`Reset hole ${n+1}?`,'This puts its points back where they started and removes its trouble spots.','Reset',()=>{change(h=>Object.assign(h,clone(START[n]),{trouble:[],done:false}),'Hole reset.');fit()})};
+$('undo').onclick=()=>{const u=undo.pop();if(!u)return;state.holes[u[0]]=JSON.parse(u[1]);persist();if(u[0]!==n)go(u[0]);else draw();say('Undone.')};
+$('done').onclick=()=>{const was=H().done;change(h=>h.done=!was,'');if(was)return say('Marked as not checked.');const l=state.holes.findIndex((h,i)=>!h.done&&i>n),a=state.holes.findIndex(h=>!h.done);if(a<0)return say('All 18 holes checked.');go(l<0?a:l)};
+$('menu').onclick=()=>{$('prog').textContent=`${state.holes.filter(h=>h.done).length} of 18 holes checked`;$('jump').replaceChildren(...state.holes.map((h,i)=>{const b=el('button',i+1,h.done?'ok':'');b.onclick=()=>{$('dMenu').close();go(i)};return b}));$('dMenu').showModal()};
+$('reset').onclick=()=>{$('dMenu').close();ask(`Reset hole ${n+1}?`,'This puts its points back to your December map and removes its trouble spots. Your rounds are not touched.','Reset',()=>{change(h=>Object.assign(h,clone(START[n]),{trouble:[]}),'Hole reset.');fit()})};
+$('gps').onclick=()=>{if(watch!==null){gpsStop();return say('GPS is off.')}blocked=false;gpsStart();draw();say('Looking for you. Tap Allow if asked.')};
+$('here').onclick=async()=>{const k=sel;busy=true;$('here').disabled=true;$('here').textContent='Hold still for 5 seconds...';const s=await spot(5);busy=false;$('here').disabled=false;$('here').textContent="Put it where I'm standing";if(sel!==k)return;if(!s)return say("I can't place you on this hole, so I left that point alone.");put(s.p)};
 
-// GPS
-function gpsOff(t){if(watch!==null)navigator.geolocation.clearWatch(watch);watch=null;me=null;samples=null;if(meMark){meMark.remove();meMark=null}$('gps').textContent='GPS';$('here').disabled=false;$('here').textContent="Put it where I'm standing";draw();say(t)}
-let first=true;
-function gpsStart(){watch=navigator.geolocation.watchPosition(p=>{me={lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.max(p.coords.accuracy,.5)};if(samples)samples.push(me);$('gps').textContent='GPS on';
-    const a=[me.lat,me.lon],h=H(),far=yds(a,h.center)>1500;draw();
-    if(first){first=false;if(!far)map.panTo(a)}
-    if(!sel)say(far?"GPS works, but you're not on this hole right now.":`From you: front ${Math.round(yds(a,h.front))}, center ${Math.round(yds(a,h.center))}, back ${Math.round(yds(a,h.back))}. GPS is within about ${Math.round(me.acc*1.0936)} yards.`)},
-  e=>{if(e.code===1)gpsOff('GPS was denied. Check Location for this app in iPhone Settings.');else if(!me)say('Still looking for GPS. Open sky helps.')},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
-$('gps').onclick=()=>{if(watch!==null)return gpsOff('GPS is off.');if(!navigator.geolocation)return say('This browser has no GPS access.');first=true;$('gps').textContent='Finding';say('Looking for you. Tap Allow if asked.');gpsStart()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watch!==null){navigator.geolocation.clearWatch(watch);gpsStart()}});
-$('here').onclick=()=>{
-  if(yds([me.lat,me.lon],H().center)>1500)return say("You're not on this hole, so I left that point alone.");
-  const k=sel,hole=n;samples=[];$('here').disabled=true;$('here').textContent='Hold still for 5 seconds...';
-  navigator.geolocation.getCurrentPosition(p=>samples&&samples.push({lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.max(p.coords.accuracy,.5)}),()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:5000});
-  setTimeout(()=>{const s=samples;samples=null;$('here').disabled=false;$('here').textContent="Put it where I'm standing";
-    if(!s||sel!==k||n!==hole)return;if(!s.length)return say('No GPS reading came in. Try again.');
-    let w=0,a=0,o=0;for(const p of s){const q=1/p.acc**2;w+=q;a+=p.lat*q;o+=p.lon*q}put([a/w,o/w])},5000)};
-
-// Backup
-$('save').onclick=async()=>{const d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-'),name=`somers-golf-backup-${day}.json`;
-  const f=new File([JSON.stringify({...state,saved:d.toISOString()})],name,{type:'application/json'});
-  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});$('dMenu').close();return say('Backup handed over.')}}catch(e){if(e.name==='AbortError')return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);$('dMenu').close();say('Backup file downloaded.')};
-$('load').onclick=()=>$('file').click();
+// ---------- backup ----------
+async function save(){const d=new Date(),day=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-'),name=`somers-golf-backup-${day}.json`,f=new File([JSON.stringify({...state,saved:d.toISOString()})],name,{type:'application/json'});
+  try{if(navigator.canShare?.({files:[f]}))return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}
+  const a=el('a');a.href=URL.createObjectURL(f);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d=null;try{d=JSON.parse(await f.text())}catch{}
-  $('dMenu').close();if(!valid(d))return say("That file isn't a backup from this app. Nothing changed.");
-  ask('Load this backup?',`It has ${d.holes.filter(h=>h.done).length} holes checked and replaces the map on this device.`,'Replace',()=>{state=d;undo=[];persist();go(n);say('Backup loaded.')})};
+  if(!valid(d))return ask('Not a backup',"That file isn't a backup from this app. Nothing changed.",'OK',()=>{});
+  ask('Load this backup?',d.rounds?`It has ${d.rounds.length} rounds. It replaces the ${state.rounds.length} rounds and the course map on this phone.`:'It has a course map only. Your rounds stay as they are.','Load',()=>{state={app:'somers-golf',v:2,holes:d.holes,rounds:d.rounds||state.rounds,active:d.rounds?d.active??null:state.active};undo=[];pUndo=[];openRound=null;persist();draw()})};
 
-const home=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
-$('info').textContent=`Opened as: ${home?'home screen app':'browser tab'}. The home screen app and Safari keep separate copies, so stick to one.`;
 if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
-map.setView(H().center,17);const f0=state.holes.findIndex(h=>!h.done);go(f0<0?0:f0);
+new ResizeObserver(()=>{map.invalidateSize();if(tab==='play')fit()}).observe($('map'));
+map.setView(H().center,17);drawMiss();
+{const r=round();if(r){const f=r.holes.findIndex(h=>h.shots.length&&!h.done);if(f>=0)n=f;else{const l=r.holes.findLastIndex(h=>h.shots.length);n=l<0?0:(l+1)%18}}}
+setTab('play');fit();
 }
 </script></body></html>
