@@ -100,7 +100,7 @@ const shot=(s,E)=>{const e=E(s.f,s.l);if(s.pen)return e-E(s.drop,'fairway')-2;if
 const cat=(l,f)=>l==='putt'?'putting':l==='fringe'?'shortgame':f<=50?'shortgame':f<=200&&l!=='tee'?'approach':'tee';
 return{scratch,ten,make10,vsScratch:s=>shot(s,scratch),vs10:s=>shot(s,ten),cat}})();
 /*SG-END*/
-const VERSION=5,KEY='somers-golf-v1',$=i=>document.getElementById(i),R=Math.PI/180;
+const VERSION=7,KEY='somers-golf-v1',$=i=>document.getElementById(i),R=Math.PI/180;
 const yds=(a,b)=>{const x=Math.sin((b[0]-a[0])*R/2)**2+Math.cos(a[0]*R)*Math.cos(b[0]*R)*Math.sin((b[1]-a[1])*R/2)**2;return 2*6371008.8*Math.asin(Math.sqrt(x))*1.0936133};
 const clone=o=>JSON.parse(JSON.stringify(o)),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
 const sgn=(x,d=2)=>(x<0?'\u2212':'+')+Math.abs(x).toFixed(d);
@@ -301,13 +301,13 @@ function drawRounds(){const m=$('rounds');m.replaceChildren();if(!showAll)m.scro
     s.value=scope;if(!s.value)s.value=scope='all';s.setAttribute('aria-label','Which rounds');s.onchange=()=>{scope=s.value;showAll=false;draw()};m.append(s);
     const set=scope==='all'?all:scope==='10'?all.slice(0,10):scope[0]==='y'?all.filter(r=>r.date.startsWith(scope.slice(1))):all.filter(r=>r.course===scope.slice(1));
     const Q={},K={},HO={},B=[[3,'1 to 3 ft'],[6,'4 to 6 ft'],[10,'7 to 10 ft'],[15,'11 to 15 ft'],[25,'16 to 25 ft'],[999,'26+ ft']].map(x=>({m:x[0],t:x[1],k:0,in:0,e:0}));let holes=0;
-    const yrs=scope==='all'&&years.length>1?[...years].sort():null,cols=(yrs?yrs.map(y=>set.filter(r=>r.date.startsWith(y))):[set]).map(average),cp=scope[0]==='c'&&COURSES[scope.slice(1)].par.reduce((a,x)=>a+x,0);
+    const yrs=scope==='all'||scope[0]==='c'?[...new Set(set.map(r=>r.date.slice(0,4)))].sort():null,KY={},NY={},cols=(yrs?yrs.map(y=>set.filter(r=>r.date.startsWith(y))):[set]).map(average),cp=scope[0]==='c'&&COURSES[scope.slice(1)].par.reduce((a,x)=>a+x,0);
     if(average(set).over)m.append(el('h2','Scoring, per 18 holes'),table(['',...(yrs||['Average'])],[...(cp?[['Score',...cols.map(c=>(cp+ +c.over).toFixed(1))]]:[]),['Over par',...cols.map(c=>c.over)],...TYPE.map((t,i)=>[t,...cols.map(c=>c.types[i])]),...Object.keys(STATS).map(k=>[STATS[k],...cols.map(c=>c.v[k]||'–')])]));
-    set.forEach(r=>r.holes.forEach((h,i)=>{if(!h.done)return;const e=evalHole(i,h,r.course),o=HO[i]??={k:0,s:0,t:0,n:0,left:0,right:0};o.k++;o.s+=strokes(h);if(h.fw)o[h.fw]=(o[h.fw]||0)+1;if(h.s)return;holes++;o.n++;
-      e.forEach((x,j)=>{if(x.ten===null)return;const c=Q[x.s.c]??={k:0,t:0,w:0,d:0};c.k++;c.t+=x.ten;o.t+=x.ten;if(x.went!==null){c.w++;c.d+=x.went}K[x.cat]=(K[x.cat]||0)+x.ten;
+    set.forEach(r=>r.holes.forEach((h,i)=>{if(!h.done)return;const e=evalHole(i,h,r.course),o=HO[i]??={k:0,s:0,t:0,n:0,left:0,right:0};o.k++;o.s+=strokes(h);if(h.fw)o[h.fw]=(o[h.fw]||0)+1;if(h.s)return;holes++;o.n++;const y=yrs?r.date.slice(0,4):'Average',ky=KY[y]??={};NY[y]=(NY[y]||0)+1;
+      e.forEach((x,j)=>{if(x.ten===null)return;const c=Q[x.s.c]??={k:0,t:0,w:0,d:0};c.k++;c.t+=x.ten;o.t+=x.ten;if(x.went!==null){c.w++;c.d+=x.went}K[x.cat]=(K[x.cat]||0)+x.ten;ky[x.cat]=(ky[x.cat]||0)+x.ten;ky.all=(ky.all||0)+x.ten;
         if(x.l==='putt'){const b=B.find(b=>x.f<=b.m);b.k++;b.e+=SG.make10(x.f);if(j===e.length-1)b.in++}})}));
-    if(holes){const tot=Object.values(K).reduce((a,x)=>a+x,0),pc=x=>Math.round(x*100)+'%';
-      m.append(el('h2','Strokes gained per 18, vs 9.9'),table(['','Strokes'],[...Object.keys(CATS).map(c=>[CATS[c],sgn((K[c]||0)*18/holes)]),['Total',sgn(tot*18/holes)]]),
+    if(holes){const sy=(yrs||['Average']).filter(y=>NY[y]),sg=k=>sy.map(y=>sgn((KY[y][k]||0)*18/NY[y])),pc=x=>Math.round(x*100)+'%';
+      m.append(el('h2','Strokes gained per 18, vs 9.9'),table(['',...sy],[...Object.keys(CATS).map(c=>[CATS[c],...sg(c)]),['Total',...sg('all')]]),
         el('h2','By club'),table(['Club','Shots','Avg yds','SG per shot'],CLUBS.filter(c=>Q[c[0]]).map(([c])=>[c,Q[c].k,Q[c].w?Math.round(Q[c].d/Q[c].w):'',sgn(Q[c].t/Q[c].k)])),
         el('h2','Putts made'),table(['From','Putts','You','10 hcp'],B.filter(b=>b.k).map(b=>[b.t,b.k,pc(b.in/b.k),pc(b.e/b.k)])));
 }
